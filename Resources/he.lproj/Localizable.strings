@@ -3,6 +3,7 @@
 "menu.pair" = "סמן · %1$@ ↔ %2$@";
 "menu.clipboard" = "תרגום הטקסט שהועתק";
 "menu.quit" = "יציאה מסמן";
+"menu.update.check" = "בדיקת עדכונים…";
 "menu.access.active" = "הרשאת נגישות פעילה";
 "menu.access.request" = "מתן הרשאת נגישות…";
 "menu.selection" = "תרגום הבחירה";

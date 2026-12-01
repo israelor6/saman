@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8 · 2026-11-30
+
+- Check for and install new versions from the Saman menu in the macOS menu bar.
+
 ## 1.7 · 2026-11-30
 
 - Resize the translation window by dragging the handle in its lower corner to make more room for long text.

@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
+import Sparkle
 import SwiftUI
 import Translation
 
@@ -180,7 +181,11 @@ private final class AppController: NSObject, NSApplicationDelegate, NSMenuDelega
     private let clipboardItem = NSMenuItem(title: "", action: #selector(translateClipboard), keyEquivalent: "")
     private let settingsItem = NSMenuItem(title: "", action: #selector(showSettings), keyEquivalent: ",")
     private let aboutItem = NSMenuItem(title: "", action: #selector(showAbout), keyEquivalent: "")
+    private let updateItem = NSMenuItem(title: "", action: #selector(checkForUpdates), keyEquivalent: "")
     private let quitItem = NSMenuItem(title: "", action: #selector(quitApp), keyEquivalent: "q")
+    private lazy var updaterController = SPUStandardUpdaterController(
+        startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil
+    )
     private var monitors: [Any] = []
     private var permissionTimer: Timer?
     private var activationObserver: NSObjectProtocol?
@@ -338,18 +343,23 @@ private final class AppController: NSObject, NSApplicationDelegate, NSMenuDelega
         menu.autoenablesItems = false
         menu.delegate = self
         menuTitle.isEnabled = false
-        for item in [permissionItem, accessSettingsItem, shortcutItem, clipboardItem, settingsItem, aboutItem, pauseItem, quitItem] {
+        for item in [permissionItem, accessSettingsItem, shortcutItem, clipboardItem, settingsItem, aboutItem, updateItem, pauseItem, quitItem] {
             item.target = self
         }
         [
             menuTitle, .separator(), permissionItem, accessSettingsItem, shortcutItem, clipboardItem, .separator(),
-            settingsItem, pauseItem, .separator(), aboutItem, quitItem
+            settingsItem, pauseItem, .separator(), aboutItem, updateItem, quitItem
         ].forEach(menu.addItem)
         status.menu = menu
         updateMenu()
     }
 
     @objc private func showSettings() { showLanguageSetup() }
+
+    @objc private func checkForUpdates() {
+        NSApp.activate()
+        updaterController.checkForUpdates(updateItem)
+    }
 
     @objc private func showAbout() {
         if aboutWindow == nil {
@@ -440,6 +450,7 @@ private final class AppController: NSObject, NSApplicationDelegate, NSMenuDelega
         menuIsOpen = true
         overlay.dismiss()
         refreshPermission()
+        updateItem.isEnabled = updaterController.updater.canCheckForUpdates
     }
 
     func menuDidClose(_ menu: NSMenu) {
@@ -453,6 +464,7 @@ private final class AppController: NSObject, NSApplicationDelegate, NSMenuDelega
         status.menu?.userInterfaceLayoutDirection = InterfaceLanguage.current.isRightToLeft ? .rightToLeft : .leftToRight
         settingsItem.title = localized("menu.settings")
         aboutItem.title = localized("menu.about")
+        updateItem.title = localized("menu.update.check")
         clipboardItem.title = localized("menu.clipboard")
         quitItem.title = localized("menu.quit")
         menuTitle.title = localized("menu.pair", pair.first.displayName, pair.second.displayName)

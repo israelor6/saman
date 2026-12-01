@@ -3,6 +3,7 @@
 "menu.pair" = "Saman · %1$@ ↔ %2$@";
 "menu.clipboard" = "Translate Copied Text";
 "menu.quit" = "Quit Saman";
+"menu.update.check" = "Check for Updates…";
 "menu.access.active" = "Accessibility Access Enabled";
 "menu.access.request" = "Grant Accessibility Access…";
 "menu.selection" = "Translate Selection";
