@@ -43,6 +43,16 @@ struct Saman {
             precondition(screen.insetBy(dx: 8, dy: 8).contains(CGRect(origin: origin, size: size)))
         }
 
+        let panel = CGRect(x: -700, y: 530, width: 400, height: 250)
+        let wider = Overlay.resizedFrame(from: panel, by: CGPoint(x: 160, y: -90), screen: screen, fromLeft: false)
+        precondition(wider.size == CGSize(width: 560, height: 340) && wider.minX == panel.minX && wider.maxY == panel.maxY)
+        let mirrored = Overlay.resizedFrame(from: panel, by: CGPoint(x: -160, y: -90), screen: screen, fromLeft: true)
+        precondition(mirrored.size == wider.size && mirrored.maxX == panel.maxX && mirrored.maxY == panel.maxY)
+        let smaller = Overlay.resizedFrame(from: panel, by: CGPoint(x: -1000, y: 1000), screen: screen, fromLeft: false)
+        precondition(smaller.size == CGSize(width: 320, height: 215))
+        let full = Overlay.resizedFrame(from: panel, by: CGPoint(x: 1000, y: -1000), screen: screen, fromLeft: false)
+        precondition(full == screen.insetBy(dx: 8, dy: 8))
+
         let line = CGRect(x: -700, y: 650, width: 200, height: 18)
         let rightIcon = Overlay.iconFrame(near: CGPoint(x: -498, y: 659), selectionBounds: line, screen: screen)
         precondition(rightIcon.minX == line.maxX + 3 && rightIcon.midY == line.midY)

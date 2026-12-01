@@ -112,9 +112,13 @@ final class Overlay: NSObject {
         let sourceHeight = view.sourceHeight(at: width - 32)
         let height = min(215 + sourceHeight, screen.height - 20)
         let size = CGSize(width: width, height: height)
-        let card = view.frame(width: size.width, height: size.height)
-        result.contentView = NSHostingView(rootView: card)
-        result.setFrame(CGRect(origin: Self.origin(for: size, anchor: anchor, screen: screen), size: size), display: true)
+        let content = NSHostingView(rootView: view)
+        content.sizingOptions = []
+        let frame = CGRect(origin: Self.origin(for: size, anchor: anchor, screen: screen), size: size)
+        result.setFrame(frame, display: false)
+        content.frame = CGRect(origin: .zero, size: size)
+        content.autoresizingMask = [.width, .height]
+        result.contentView = content
         result.makeKeyAndOrderFront(nil)
     }
 
@@ -200,6 +204,19 @@ final class Overlay: NSObject {
             y: max(frame.minY, min(preferredY, frame.maxY - size.height))
         )
     }
+
+    static func resizedFrame(from frame: CGRect, by delta: CGPoint, screen: CGRect, fromLeft: Bool) -> CGRect {
+        let bounds = screen.insetBy(dx: 8, dy: 8)
+        let width = min(bounds.width, max(320, frame.width + (fromLeft ? -delta.x : delta.x)))
+        let height = min(bounds.height, max(215, frame.height - delta.y))
+        let x = fromLeft ? frame.maxX - width : frame.minX
+        return CGRect(
+            x: max(bounds.minX, min(x, bounds.maxX - width)),
+            y: max(bounds.minY, min(frame.maxY - height, bounds.maxY - height)),
+            width: width,
+            height: height
+        )
+    }
 }
 
 private struct WindowDragArea: NSViewRepresentable {
@@ -220,6 +237,47 @@ private struct WindowDragArea: NSViewRepresentable {
 
         override func mouseDown(with event: NSEvent) {
             window?.performDrag(with: event)
+        }
+    }
+}
+
+private struct WindowResizeArea: NSViewRepresentable {
+    let fromLeft: Bool
+
+    func makeNSView(context: Context) -> ResizeView { ResizeView() }
+
+    func updateNSView(_ view: ResizeView, context: Context) {
+        view.fromLeft = fromLeft
+        view.toolTip = localized("panel.resize")
+        view.window?.invalidateCursorRects(for: view)
+    }
+
+    final class ResizeView: NSView {
+        var fromLeft = false
+        private var drag: (point: CGPoint, frame: CGRect, screen: CGRect)?
+
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+        override func resetCursorRects() {
+            let cursor = NSCursor.frameResize(position: fromLeft ? .bottomLeft : .bottomRight, directions: .all)
+            addCursorRect(bounds, cursor: cursor)
+        }
+
+        override func mouseDown(with event: NSEvent) {
+            guard let window, let screen = window.screen else { return }
+            drag = (window.convertPoint(toScreen: event.locationInWindow), window.frame, screen.visibleFrame)
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            guard let window, let drag else { return }
+            let point = window.convertPoint(toScreen: event.locationInWindow)
+            let delta = CGPoint(x: point.x - drag.point.x, y: point.y - drag.point.y)
+            let frame = Overlay.resizedFrame(from: drag.frame, by: delta, screen: drag.screen, fromLeft: fromLeft)
+            window.setFrame(frame, display: true)
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            drag = nil
         }
     }
 }
@@ -363,8 +421,8 @@ private struct TranslationCard: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
-            if let translated = state.translated {
-                footer {
+            footer {
+                if let translated = state.translated {
                     Button {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(translated, forType: .string)
@@ -372,9 +430,7 @@ private struct TranslationCard: View {
                     } label: {
                         Label(state.copied ? localized("panel.copied") : localized("panel.copy"), systemImage: state.copied ? "checkmark" : "document.on.document")
                     }
-                }
-            } else if state.canRetry {
-                footer {
+                } else if state.canRetry {
                     Button(localized("panel.retry")) {
                         state.canRetry = false
                         state.message = nil
@@ -409,15 +465,24 @@ private struct TranslationCard: View {
     }
 
     private func footer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        VStack(spacing: 0) {
+        let fromLeft = InterfaceLanguage.current.layoutDirection == .rightToLeft
+        return VStack(spacing: 0) {
             Divider()
-            HStack {
+            HStack(spacing: 8) {
                 Spacer()
                 content()
                     .controlSize(.small)
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .scaleEffect(x: fromLeft ? -1 : 1)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .frame(width: 28, height: 32)
+                    .overlay { WindowResizeArea(fromLeft: fromLeft) }
+                    .accessibilityLabel(localized("panel.resize"))
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 9)
+            .padding(.trailing, 4)
+            .padding(.vertical, 2)
         }
     }
 }

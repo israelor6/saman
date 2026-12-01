@@ -13,6 +13,7 @@
 "message.selection.empty" = "No text was selected in either of your translation languages. Try copying the text and choosing Translate Copied Text from the Saman menu.";
 "bubble.tooltip" = "Translate Selection · ⌥⇧T";
 "panel.drag" = "Drag to move the translation";
+"panel.resize" = "Drag to resize the translation window";
 "panel.title" = "Translation";
 "panel.reverse" = "Reverse Translation Direction";
 "panel.close" = "Close";

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7 · 2026-11-30
+
+- Resize the translation window by dragging the handle in its lower corner to make more room for long text.
+
 ## 1.6 · 2026-11-25
 
 - Added a Spanish interface for menus, setup, settings, and translation. Select **Español** in Settings or follow your macOS language preferences.
